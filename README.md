@@ -1,0 +1,88 @@
+# serpcheap
+
+Official Python client for the [serp.cheap](https://serp.cheap) Google SERP API.
+
+A thin, zero-dependency, synchronous client built on the standard library.
+
+## Install
+
+```bash
+pip install serpcheap
+```
+
+## Quickstart
+
+```python
+from serpcheap import SerpCheap
+
+client = SerpCheap("KEY")
+r = client.search(q="best running shoes", gl="us")
+print(r.organic[0].title)
+```
+
+Get an API key at [app.serp.cheap](https://app.serp.cheap).
+
+## Search parameters
+
+```python
+client.search(
+    q="best running shoes",  # required
+    gl="us",                 # country, default "us"
+    hl="en",                 # UI language (optional)
+    tbs="qdr:d",             # time filter: qdr:h / qdr:d / qdr:w (optional)
+    page=1,                  # 1-indexed page, default 1
+)
+```
+
+The response is a `SearchResponse` dataclass. JSON camelCase fields are exposed
+as snake_case attributes:
+
+```python
+r.search            # the query
+r.page              # page number
+r.organic           # list[OrganicResult] (always a list)
+r.ads               # list[Ad] | None
+r.knowledge_graph   # KnowledgeGraph | None
+r.people_also_ask   # list[str] | None
+r.related_searches  # list[RelatedSearch] | None
+r.stats             # SearchStats(balance, cost, cached) | None
+```
+
+## Paginating
+
+`search_pages` lazily yields pages and stops on the first empty page:
+
+```python
+for page in client.search_pages(q="best running shoes", from_=1, to=5):
+    for result in page.organic:
+        print(result.position, result.title)
+```
+
+## Error handling
+
+Every failure raises a typed `SerpCheapError`:
+
+```python
+from serpcheap import SerpCheap, SerpCheapError
+
+client = SerpCheap("KEY")
+try:
+    r = client.search(q="best running shoes")
+except SerpCheapError as e:
+    print(e.code)            # e.g. "insufficient_credits", "rate_limited"
+    print(e.status)          # HTTP status, if any
+    print(e.retry_after_ms)  # set on rate_limited
+    print(e.retryable)       # True for transient errors
+```
+
+## Retries & timeouts
+
+```python
+client = SerpCheap("KEY", timeout_ms=15000, max_retries=2)
+```
+
+Transient errors (`rate_limited`, `too_many_concurrent_requests`,
+`service_temporarily_unavailable`, `result_timeout`, `client_timeout`,
+`network_error`) are retried automatically up to `max_retries`. The backoff
+honors a server-provided `retry_after_ms`, otherwise it grows exponentially
+(capped at 2s). Each request is bounded by `timeout_ms`.

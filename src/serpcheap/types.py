@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+
+@dataclass(frozen=True)
+class Sitelink:
+    title: str
+    link: str
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Sitelink":
+        return cls(title=d.get("title", ""), link=d.get("link", ""))
+
+
+@dataclass(frozen=True)
+class OrganicResult:
+    position: int
+    title: str
+    link: str
+    snippet: str
+    date: Optional[str] = None
+    sitelinks: Optional[List[Sitelink]] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "OrganicResult":
+        sl = d.get("sitelinks")
+        return cls(
+            position=d.get("position", 0),
+            title=d.get("title", ""),
+            link=d.get("link", ""),
+            snippet=d.get("snippet", ""),
+            date=d.get("date"),
+            sitelinks=[Sitelink.from_dict(s) for s in sl] if isinstance(sl, list) else None,
+        )
+
+
+@dataclass(frozen=True)
+class Ad:
+    position: int
+    title: str
+    link: str
+    block: str
+    displayed_link: Optional[str] = None
+    snippet: Optional[str] = None
+    sitelinks: Optional[List[Sitelink]] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Ad":
+        sl = d.get("sitelinks")
+        return cls(
+            position=d.get("position", 0),
+            title=d.get("title", ""),
+            link=d.get("link", ""),
+            block=d.get("block", ""),
+            displayed_link=d.get("displayedLink"),
+            snippet=d.get("snippet"),
+            sitelinks=[Sitelink.from_dict(s) for s in sl] if isinstance(sl, list) else None,
+        )
+
+
+@dataclass(frozen=True)
+class RelatedSearch:
+    query: str
+    link: str
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RelatedSearch":
+        return cls(query=d.get("query", ""), link=d.get("link", ""))
+
+
+@dataclass(frozen=True)
+class KnowledgeGraph:
+    title: str
+    image_url: Optional[str] = None
+    description: Optional[str] = None
+    description_source: Optional[str] = None
+    description_link: Optional[str] = None
+    attributes: Optional[Dict[str, str]] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "KnowledgeGraph":
+        return cls(
+            title=d.get("title", ""),
+            image_url=d.get("imageUrl"),
+            description=d.get("description"),
+            description_source=d.get("descriptionSource"),
+            description_link=d.get("descriptionLink"),
+            attributes=d.get("attributes"),
+        )
+
+
+@dataclass(frozen=True)
+class SearchStats:
+    balance: int
+    cost: int
+    cached: bool
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "SearchStats":
+        return cls(
+            balance=d.get("balance", 0),
+            cost=d.get("cost", 0),
+            cached=bool(d.get("cached", False)),
+        )
+
+
+@dataclass(frozen=True)
+class SearchResponse:
+    search: str
+    page: int
+    organic: List[OrganicResult] = field(default_factory=list)
+    ads: Optional[List[Ad]] = None
+    knowledge_graph: Optional[KnowledgeGraph] = None
+    people_also_ask: Optional[List[str]] = None
+    related_searches: Optional[List[RelatedSearch]] = None
+    stats: Optional[SearchStats] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "SearchResponse":
+        organic = d.get("organic")
+        ads = d.get("ads")
+        kg = d.get("knowledgeGraph")
+        rel = d.get("relatedSearches")
+        stats = d.get("stats")
+        return cls(
+            search=d.get("search", ""),
+            page=d.get("page", 1),
+            organic=[OrganicResult.from_dict(o) for o in organic] if isinstance(organic, list) else [],
+            ads=[Ad.from_dict(a) for a in ads] if isinstance(ads, list) else None,
+            knowledge_graph=KnowledgeGraph.from_dict(kg) if isinstance(kg, dict) else None,
+            people_also_ask=d.get("peopleAlsoAsk"),
+            related_searches=[RelatedSearch.from_dict(r) for r in rel] if isinstance(rel, list) else None,
+            stats=SearchStats.from_dict(stats) if isinstance(stats, dict) else None,
+        )
