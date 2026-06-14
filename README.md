@@ -86,3 +86,17 @@ Transient errors (`rate_limited`, `too_many_concurrent_requests`,
 `network_error`) are retried automatically up to `max_retries`. The backoff
 honors a server-provided `retry_after_ms`, otherwise it grows exponentially
 (capped at 2s). Each request is bounded by `timeout_ms`.
+
+## Development
+
+Run the test suite with enforced coverage (no install needed; tests put `src`
+on `sys.path`):
+
+```bash
+python3 -m coverage run --source=src/serpcheap -m unittest discover -s tests -v
+python3 -m coverage report --fail-under=95
+```
+
+The parity suite (`tests/test_parity.py`) cross-checks the client against the
+shared `contract/mockserver` (requires `node`); the unit suites use an
+in-process `http.server` and have no external dependencies.
