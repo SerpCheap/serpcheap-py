@@ -23,6 +23,7 @@ dependencies = []
 [project.urls]
 Homepage = "https://serp.cheap"
 Documentation = "https://app.serp.cheap"
+Repository = "https://github.com/SerpCheap/serpcheap-py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/serpcheap"]
