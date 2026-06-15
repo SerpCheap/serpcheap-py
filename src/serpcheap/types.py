@@ -5,6 +5,27 @@ from typing import Any, Dict, List, Optional
 
 
 @dataclass(frozen=True)
+class ScrapeOptions:
+    render_js: bool = False
+    screenshot: bool = False
+    top_n: int = 5
+    wait_for: Optional[str] = None
+    wait_ms: Optional[int] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        d: Dict[str, Any] = {
+            "render_js": self.render_js,
+            "screenshot": self.screenshot,
+            "top_n": self.top_n,
+        }
+        if self.wait_for is not None:
+            d["wait_for"] = self.wait_for
+        if self.wait_ms is not None:
+            d["wait_ms"] = self.wait_ms
+        return d
+
+
+@dataclass(frozen=True)
 class Sitelink:
     title: str
     link: str
@@ -22,6 +43,9 @@ class OrganicResult:
     snippet: str
     date: Optional[str] = None
     sitelinks: Optional[List[Sitelink]] = None
+    content: Optional[str] = None
+    screenshot_url: Optional[str] = None
+    scrape_error: Optional[str] = None
 
     @classmethod
     def from_dict(cls, d: Dict[str, Any]) -> "OrganicResult":
@@ -33,6 +57,9 @@ class OrganicResult:
             snippet=d.get("snippet", ""),
             date=d.get("date"),
             sitelinks=[Sitelink.from_dict(s) for s in sl] if isinstance(sl, list) else None,
+            content=d.get("content"),
+            screenshot_url=d.get("screenshot_url"),
+            scrape_error=d.get("scrape_error"),
         )
 
 

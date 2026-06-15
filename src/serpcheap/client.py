@@ -8,7 +8,7 @@ import urllib.request
 from typing import Iterator, Optional
 
 from .errors import SerpCheapError, map_api_error
-from .types import SearchResponse
+from .types import ScrapeOptions, SearchResponse
 from .version import VERSION
 
 _DEFAULT_BASE_URL = "https://api.serp.cheap"
@@ -45,12 +45,13 @@ class SerpCheap:
         hl: Optional[str] = None,
         tbs: Optional[str] = None,
         page: int = 1,
+        scrape: Optional[ScrapeOptions] = None,
     ) -> SearchResponse:
         """Run a Google search. Retries transient errors (429/503/timeout) with backoff."""
         attempt = 0
         while True:
             try:
-                return self._once(q=q, gl=gl, hl=hl, tbs=tbs, page=page)
+                return self._once(q=q, gl=gl, hl=hl, tbs=tbs, page=page, scrape=scrape)
             except SerpCheapError as e:
                 if not e.retryable or attempt >= self.max_retries:
                     raise
@@ -67,10 +68,11 @@ class SerpCheap:
         tbs: Optional[str] = None,
         from_: int = 1,
         to: int = 10,
+        scrape: Optional[ScrapeOptions] = None,
     ) -> Iterator[SearchResponse]:
         """Lazily fetch pages [from_..to] (inclusive). Stops on the first empty page."""
         for page in range(from_, to + 1):
-            res = self.search(q, gl=gl, hl=hl, tbs=tbs, page=page)
+            res = self.search(q, gl=gl, hl=hl, tbs=tbs, page=page, scrape=scrape)
             yield res
             if len(res.organic) == 0:
                 return
@@ -83,12 +85,15 @@ class SerpCheap:
         hl: Optional[str],
         tbs: Optional[str],
         page: int,
+        scrape: Optional[ScrapeOptions],
     ) -> SearchResponse:
         payload = {"q": q, "gl": gl, "page": page}
         if hl:
             payload["hl"] = hl
         if tbs:
             payload["tbs"] = tbs
+        if scrape is not None:
+            payload["scrape"] = scrape.to_dict()
 
         req = urllib.request.Request(
             f"{self.base_url}/v1/search",

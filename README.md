@@ -41,11 +41,41 @@ as snake_case attributes:
 r.search            # the query
 r.page              # page number
 r.organic           # list[OrganicResult] (always a list)
+                    #   each: .content / .screenshot_url / .scrape_error when scraped
 r.ads               # list[Ad] | None
 r.knowledge_graph   # KnowledgeGraph | None
 r.people_also_ask   # list[str] | None
 r.related_searches  # list[RelatedSearch] | None
 r.stats             # SearchStats(balance, cost, cached) | None
+```
+
+## Scraping page content
+
+Pass `scrape` to fetch the page content of the top organic results alongside the
+SERP. Omit it (the default) for a search-only request. Each scraped page is billed
+on top of the search.
+
+```python
+from serpcheap import SerpCheap, ScrapeOptions
+
+client = SerpCheap("KEY")
+r = client.search(
+    q="best running shoes",
+    scrape=ScrapeOptions(
+        render_js=False,   # render with a headless browser first (JS-heavy sites)
+        screenshot=False,  # capture a full-page screenshot (48h presigned URL)
+        top_n=5,           # how many top organic results to scrape (1..20)
+        wait_for=None,     # CSS selector to wait for (render_js only)
+        wait_ms=None,      # extra settle time in ms, 0..15000 (render_js only)
+    ),
+)
+
+for result in r.organic:
+    if result.scrape_error:
+        print(result.position, "failed:", result.scrape_error)
+    else:
+        print(result.position, result.content)  # markdown
+        print(result.screenshot_url)             # set when screenshot=True
 ```
 
 ## Paginating

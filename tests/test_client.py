@@ -4,7 +4,7 @@ import unittest
 
 from _harness import Server, json_body, ok_responder
 
-from serpcheap import SerpCheap, SerpCheapError
+from serpcheap import ScrapeOptions, SerpCheap, SerpCheapError
 from serpcheap.version import VERSION
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,6 +69,25 @@ class TestRequestBuilding(unittest.TestCase):
         body = json.loads(rec.body)
         self.assertEqual(body["hl"], "en")
         self.assertEqual(body["tbs"], "qdr:d")
+
+    def test_scrape_omitted_by_default(self):
+        rec = self._run()
+        self.assertNotIn("scrape", json.loads(rec.body))
+
+    def test_scrape_included_when_set(self):
+        rec = self._run(scrape=ScrapeOptions(render_js=True, screenshot=True, top_n=3, wait_for="#main", wait_ms=500))
+        scrape = json.loads(rec.body)["scrape"]
+        self.assertEqual(
+            scrape,
+            {"render_js": True, "screenshot": True, "top_n": 3, "wait_for": "#main", "wait_ms": 500},
+        )
+
+    def test_scrape_defaults_omit_optional_fields(self):
+        rec = self._run(scrape=ScrapeOptions())
+        scrape = json.loads(rec.body)["scrape"]
+        self.assertEqual(scrape, {"render_js": False, "screenshot": False, "top_n": 5})
+        self.assertNotIn("wait_for", scrape)
+        self.assertNotIn("wait_ms", scrape)
 
     def test_trailing_slash_normalized(self):
         with Server(ok_responder({"organic": []})) as srv:
@@ -141,6 +160,29 @@ class TestResponseParsing(unittest.TestCase):
         with Server(ok_responder({"organic": []})) as srv:
             res = SerpCheap("k", base_url=srv.base_url).search("x")
         self.assertIsInstance(res.organic, list)
+
+    def test_organic_scrape_fields(self):
+        body = {
+            "organic": [
+                {"position": 1, "title": "t", "link": "l", "snippet": "s", "content": "# Page", "screenshot_url": "https://shot/1.png"},
+                {"position": 2, "title": "t2", "link": "l2", "snippet": "s2", "scrape_error": "timeout"},
+            ]
+        }
+        with Server(ok_responder(body)) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).search("x")
+        self.assertEqual(res.organic[0].content, "# Page")
+        self.assertEqual(res.organic[0].screenshot_url, "https://shot/1.png")
+        self.assertIsNone(res.organic[0].scrape_error)
+        self.assertIsNone(res.organic[1].content)
+        self.assertEqual(res.organic[1].scrape_error, "timeout")
+
+    def test_organic_without_scrape_fields(self):
+        body = {"organic": [{"position": 1, "title": "t", "link": "l", "snippet": "s"}]}
+        with Server(ok_responder(body)) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).search("x")
+        self.assertIsNone(res.organic[0].content)
+        self.assertIsNone(res.organic[0].screenshot_url)
+        self.assertIsNone(res.organic[0].scrape_error)
 
     def test_ad_without_optional_fields(self):
         body = {"organic": [], "ads": [{"position": 2, "title": "a", "link": "l", "block": "bottom"}]}
