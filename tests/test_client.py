@@ -272,6 +272,216 @@ class TestSearchPages(unittest.TestCase):
         self.assertEqual(len(pages), 1)
 
 
+class TestScrapeRequestBuilding(unittest.TestCase):
+    def _run(self, responder=None, **scrape_kw):
+        responder = responder or ok_responder({"url": "https://example.com"})
+        with Server(responder) as srv:
+            client = SerpCheap("my-key", base_url=srv.base_url)
+            client.scrape("https://example.com", **scrape_kw)
+            return srv.recorder
+
+    def test_post_to_v1_scrape(self):
+        rec = self._run()
+        self.assertEqual(rec.method, "POST")
+        self.assertEqual(rec.path, "/v1/scrape")
+
+    def test_headers(self):
+        rec = self._run()
+        self.assertEqual(rec.headers["content-type"], "application/json")
+        self.assertEqual(rec.headers["x-api-key"], "my-key")
+        self.assertEqual(rec.headers["user-agent"], f"serpcheap-python/{VERSION}")
+
+    def test_body_defaults(self):
+        body = json.loads(self._run().body)
+        self.assertEqual(
+            body, {"url": "https://example.com", "render_js": False, "screenshot": False}
+        )
+
+    def test_optional_fields_omitted_by_default(self):
+        body = json.loads(self._run().body)
+        for k in ("wait_for", "wait_ms", "screenshot_width", "screenshot_height"):
+            self.assertNotIn(k, body)
+
+    def test_all_fields_included_when_set(self):
+        rec = self._run(
+            render_js=True,
+            screenshot=True,
+            wait_for="#main",
+            wait_ms=500,
+            screenshot_width=1280,
+            screenshot_height=720,
+        )
+        self.assertEqual(
+            json.loads(rec.body),
+            {
+                "url": "https://example.com",
+                "render_js": True,
+                "screenshot": True,
+                "wait_for": "#main",
+                "wait_ms": 500,
+                "screenshot_width": 1280,
+                "screenshot_height": 720,
+            },
+        )
+
+
+class TestScrapeResponseParsing(unittest.TestCase):
+    def test_full(self):
+        body = {
+            "url": "https://example.com",
+            "status": 200,
+            "title": "Example",
+            "content": "# Example",
+            "content_text": "Example",
+            "screenshot_url": "https://shot/1.png",
+            "stats": {"balance": 990, "cost": 4},
+        }
+        with Server(ok_responder(body)) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).scrape("https://example.com")
+        self.assertEqual(res.url, "https://example.com")
+        self.assertEqual(res.status, 200)
+        self.assertEqual(res.title, "Example")
+        self.assertEqual(res.content, "# Example")
+        self.assertEqual(res.content_text, "Example")
+        self.assertEqual(res.screenshot_url, "https://shot/1.png")
+        self.assertEqual(res.stats.balance, 990)
+        self.assertEqual(res.stats.cost, 4)
+
+    def test_minimal(self):
+        with Server(ok_responder({"url": "https://example.com"})) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).scrape("https://example.com")
+        self.assertEqual(res.url, "https://example.com")
+        self.assertIsNone(res.status)
+        self.assertIsNone(res.title)
+        self.assertIsNone(res.content)
+        self.assertIsNone(res.content_text)
+        self.assertIsNone(res.screenshot_url)
+        self.assertIsNone(res.stats)
+
+    def test_invalid_shape_raises(self):
+        with Server(ok_responder({"status": 200})) as srv:
+            with self.assertRaises(SerpCheapError) as ctx:
+                SerpCheap("k", base_url=srv.base_url).scrape("https://example.com")
+        self.assertEqual(ctx.exception.code, "invalid_response")
+
+
+class TestRankRequestBuilding(unittest.TestCase):
+    def _run(self, responder=None, **rank_kw):
+        responder = responder or ok_responder({"matches": []})
+        with Server(responder) as srv:
+            client = SerpCheap("my-key", base_url=srv.base_url)
+            client.rank("example.com", "pizza", **rank_kw)
+            return srv.recorder
+
+    def test_post_to_v1_rank(self):
+        rec = self._run()
+        self.assertEqual(rec.method, "POST")
+        self.assertEqual(rec.path, "/v1/rank")
+
+    def test_headers(self):
+        rec = self._run()
+        self.assertEqual(rec.headers["x-api-key"], "my-key")
+        self.assertEqual(rec.headers["user-agent"], f"serpcheap-python/{VERSION}")
+
+    def test_body_defaults(self):
+        body = json.loads(self._run().body)
+        self.assertEqual(
+            body,
+            {"url": "example.com", "q": "pizza", "gl": "us", "pages": 1, "match_type": "domain"},
+        )
+
+    def test_hl_tbs_omitted_by_default(self):
+        body = json.loads(self._run().body)
+        self.assertNotIn("hl", body)
+        self.assertNotIn("tbs", body)
+
+    def test_passthrough(self):
+        rec = self._run(gl="br", hl="pt", tbs="qdr:d", pages=5, match_type="exact")
+        body = json.loads(rec.body)
+        self.assertEqual(body["gl"], "br")
+        self.assertEqual(body["hl"], "pt")
+        self.assertEqual(body["tbs"], "qdr:d")
+        self.assertEqual(body["pages"], 5)
+        self.assertEqual(body["match_type"], "exact")
+
+
+class TestRankResponseParsing(unittest.TestCase):
+    def test_full(self):
+        body = {
+            "url": "example.com",
+            "search": "pizza",
+            "gl": "us",
+            "match_type": "domain",
+            "pages_scanned": 2,
+            "found": True,
+            "rank": 12,
+            "matches": [
+                {"rank": 12, "page": 2, "position_on_page": 2, "link": "https://example.com/x", "title": "X"}
+            ],
+            "organic": [
+                {"position": 1, "title": "t", "link": "l", "snippet": "s"},
+                {"position": 12, "title": "X", "link": "https://example.com/x", "snippet": "s2"},
+            ],
+            "partial": True,
+            "pages_failed": [3],
+            "stats": {"balance": 980, "cost": 12, "pages_cached": 1, "pages_fresh": 1},
+        }
+        with Server(ok_responder(body)) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).rank("example.com", "pizza", pages=2)
+        self.assertEqual(res.url, "example.com")
+        self.assertEqual(res.search, "pizza")
+        self.assertEqual(res.gl, "us")
+        self.assertEqual(res.match_type, "domain")
+        self.assertEqual(res.pages_scanned, 2)
+        self.assertTrue(res.found)
+        self.assertEqual(res.rank, 12)
+        self.assertEqual(len(res.matches), 1)
+        self.assertEqual(res.matches[0].rank, 12)
+        self.assertEqual(res.matches[0].page, 2)
+        self.assertEqual(res.matches[0].position_on_page, 2)
+        self.assertEqual(res.matches[0].link, "https://example.com/x")
+        self.assertEqual(res.matches[0].title, "X")
+        self.assertEqual(len(res.organic), 2)
+        self.assertEqual(res.organic[1].position, 12)
+        self.assertEqual(res.organic[1].link, "https://example.com/x")
+        self.assertTrue(res.partial)
+        self.assertEqual(res.pages_failed, [3])
+        self.assertEqual(res.stats.balance, 980)
+        self.assertEqual(res.stats.cost, 12)
+        self.assertEqual(res.stats.pages_cached, 1)
+        self.assertEqual(res.stats.pages_fresh, 1)
+
+    def test_not_found(self):
+        body = {
+            "url": "example.com",
+            "search": "pizza",
+            "gl": "us",
+            "match_type": "exact",
+            "pages_scanned": 1,
+            "found": False,
+            "rank": None,
+            "matches": [],
+            "organic": [{"position": 1, "title": "t", "link": "l", "snippet": "s"}],
+            "partial": False,
+            "pages_failed": [],
+        }
+        with Server(ok_responder(body)) as srv:
+            res = SerpCheap("k", base_url=srv.base_url).rank("example.com", "pizza")
+        self.assertFalse(res.found)
+        self.assertIsNone(res.rank)
+        self.assertEqual(res.matches, [])
+        self.assertEqual(len(res.organic), 1)
+        self.assertFalse(res.partial)
+        self.assertEqual(res.pages_failed, [])
+        self.assertIsNone(res.stats)
+
+    def test_invalid_shape_raises(self):
+        with Server(ok_responder({"found": False})) as srv:
+            with self.assertRaises(SerpCheapError) as ctx:
+                SerpCheap("k", base_url=srv.base_url).rank("example.com", "pizza")
+        self.assertEqual(ctx.exception.code, "invalid_response")
+
+
 class TestConstructor(unittest.TestCase):
     def test_empty_key_raises(self):
         with self.assertRaises(SerpCheapError) as ctx:

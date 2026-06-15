@@ -80,6 +80,62 @@ for result in r.organic:
         print(result.screenshot_url)             # set when screenshot=True
 ```
 
+## Scraping a single page
+
+`scrape` fetches and extracts one URL as markdown, independent of a search:
+
+```python
+from serpcheap import SerpCheap
+
+client = SerpCheap("KEY")
+r = client.scrape(
+    "https://example.com",
+    render_js=False,          # render with a headless browser first (JS-heavy sites)
+    screenshot=False,         # capture a screenshot (1920x1080 by default, 48h presigned URL)
+    wait_for=None,            # CSS selector to wait for (render_js only)
+    wait_ms=None,             # extra settle time in ms, 0..15000 (render_js only)
+    screenshot_width=None,    # screenshot width in px (default 1920, max 1920)
+    screenshot_height=None,   # screenshot height in px (default 1080, max 1920)
+)
+
+print(r.url)             # the requested URL
+print(r.status)          # upstream HTTP status | None
+print(r.title)           # page title | None
+print(r.content)         # markdown | None
+print(r.content_text)    # plain text | None
+print(r.screenshot_url)  # 48h presigned URL, set when screenshot=True
+r.stats                  # ScrapeStats(balance, cost) | None
+```
+
+## Rank tracking
+
+`rank` scans Google result pages for a keyword and reports where a domain or URL ranks:
+
+```python
+from serpcheap import SerpCheap
+
+client = SerpCheap("KEY")
+r = client.rank(
+    "example.com",            # domain or full URL to locate
+    "best running shoes",     # the keyword
+    gl="us",                  # country, default "us"
+    hl=None,                  # UI language (optional)
+    tbs=None,                 # time filter: qdr:h / qdr:d / qdr:w (optional)
+    pages=1,                  # how many result pages to scan (1..10), billed per page
+    match_type="domain",      # "domain" (any result on the domain) or "exact" (identical URL)
+)
+
+print(r.found)            # bool
+print(r.rank)             # absolute 1-based rank | None
+for m in r.matches:       # list[RankMatch]
+    print(m.rank, m.page, m.position_on_page, m.link)
+r.organic                 # list[OrganicResult] across scanned pages
+r.pages_scanned           # int
+r.partial                 # True when some pages failed
+r.pages_failed            # list[int]
+r.stats                   # RankStats(balance, cost, pages_cached, pages_fresh) | None
+```
+
 ## Paginating
 
 `search_pages` lazily yields pages and stops on the first empty page:

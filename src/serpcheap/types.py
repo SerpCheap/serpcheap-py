@@ -140,6 +140,113 @@ class SearchStats:
 
 
 @dataclass(frozen=True)
+class ScrapeStats:
+    balance: int
+    cost: int
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "ScrapeStats":
+        return cls(balance=d.get("balance", 0), cost=d.get("cost", 0))
+
+
+@dataclass(frozen=True)
+class ScrapeResponse:
+    url: str
+    status: Optional[int] = None
+    title: Optional[str] = None
+    content: Optional[str] = None
+    content_text: Optional[str] = None
+    screenshot_url: Optional[str] = None
+    stats: Optional[ScrapeStats] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "ScrapeResponse":
+        stats = d.get("stats")
+        return cls(
+            url=d.get("url", ""),
+            status=d.get("status"),
+            title=d.get("title"),
+            content=d.get("content"),
+            content_text=d.get("content_text"),
+            screenshot_url=d.get("screenshot_url"),
+            stats=ScrapeStats.from_dict(stats) if isinstance(stats, dict) else None,
+        )
+
+
+@dataclass(frozen=True)
+class RankMatch:
+    rank: int
+    page: int
+    position_on_page: int
+    link: str
+    title: str
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RankMatch":
+        return cls(
+            rank=d.get("rank", 0),
+            page=d.get("page", 0),
+            position_on_page=d.get("position_on_page", 0),
+            link=d.get("link", ""),
+            title=d.get("title", ""),
+        )
+
+
+@dataclass(frozen=True)
+class RankStats:
+    balance: int
+    cost: int
+    pages_cached: int
+    pages_fresh: int
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RankStats":
+        return cls(
+            balance=d.get("balance", 0),
+            cost=d.get("cost", 0),
+            pages_cached=d.get("pages_cached", 0),
+            pages_fresh=d.get("pages_fresh", 0),
+        )
+
+
+@dataclass(frozen=True)
+class RankResponse:
+    url: str
+    search: str
+    gl: str
+    match_type: str
+    pages_scanned: int
+    found: bool
+    rank: Optional[int] = None
+    matches: List[RankMatch] = field(default_factory=list)
+    organic: List[OrganicResult] = field(default_factory=list)
+    partial: bool = False
+    pages_failed: List[int] = field(default_factory=list)
+    stats: Optional[RankStats] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RankResponse":
+        matches = d.get("matches")
+        organic = d.get("organic")
+        failed = d.get("pages_failed")
+        stats = d.get("stats")
+        return cls(
+            url=d.get("url", ""),
+            search=d.get("search", ""),
+            gl=d.get("gl", ""),
+            match_type=d.get("match_type", ""),
+            pages_scanned=d.get("pages_scanned", 0),
+            found=bool(d.get("found", False)),
+            rank=d.get("rank"),
+            matches=[RankMatch.from_dict(m) for m in matches] if isinstance(matches, list) else [],
+            organic=[OrganicResult.from_dict(o) for o in organic] if isinstance(organic, list) else [],
+            partial=bool(d.get("partial", False)),
+            pages_failed=[int(p) for p in failed] if isinstance(failed, list) else [],
+            stats=RankStats.from_dict(stats) if isinstance(stats, dict) else None,
+        )
+
+
+@dataclass(frozen=True)
 class SearchResponse:
     search: str
     page: int
