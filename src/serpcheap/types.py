@@ -11,6 +11,8 @@ class ScrapeOptions:
     top_n: int = 5
     wait_for: Optional[str] = None
     wait_ms: Optional[int] = None
+    screenshot_width: Optional[int] = None
+    screenshot_height: Optional[int] = None
 
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {
@@ -22,6 +24,10 @@ class ScrapeOptions:
             d["wait_for"] = self.wait_for
         if self.wait_ms is not None:
             d["wait_ms"] = self.wait_ms
+        if self.screenshot_width is not None:
+            d["screenshot_width"] = self.screenshot_width
+        if self.screenshot_height is not None:
+            d["screenshot_height"] = self.screenshot_height
         return d
 
 

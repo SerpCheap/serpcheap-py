@@ -67,6 +67,8 @@ r = client.search(
         top_n=5,           # how many top organic results to scrape (1..20)
         wait_for=None,     # CSS selector to wait for (render_js only)
         wait_ms=None,      # extra settle time in ms, 0..15000 (render_js only)
+        screenshot_width=None,   # screenshot viewport width in px (default 1920, max 1920)
+        screenshot_height=None,  # screenshot viewport height in px (default 1080, max 1920)
     ),
 )
 

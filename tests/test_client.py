@@ -75,11 +75,29 @@ class TestRequestBuilding(unittest.TestCase):
         self.assertNotIn("scrape", json.loads(rec.body))
 
     def test_scrape_included_when_set(self):
-        rec = self._run(scrape=ScrapeOptions(render_js=True, screenshot=True, top_n=3, wait_for="#main", wait_ms=500))
+        rec = self._run(
+            scrape=ScrapeOptions(
+                render_js=True,
+                screenshot=True,
+                top_n=3,
+                wait_for="#main",
+                wait_ms=500,
+                screenshot_width=1280,
+                screenshot_height=720,
+            )
+        )
         scrape = json.loads(rec.body)["scrape"]
         self.assertEqual(
             scrape,
-            {"render_js": True, "screenshot": True, "top_n": 3, "wait_for": "#main", "wait_ms": 500},
+            {
+                "render_js": True,
+                "screenshot": True,
+                "top_n": 3,
+                "wait_for": "#main",
+                "wait_ms": 500,
+                "screenshot_width": 1280,
+                "screenshot_height": 720,
+            },
         )
 
     def test_scrape_defaults_omit_optional_fields(self):
@@ -88,6 +106,8 @@ class TestRequestBuilding(unittest.TestCase):
         self.assertEqual(scrape, {"render_js": False, "screenshot": False, "top_n": 5})
         self.assertNotIn("wait_for", scrape)
         self.assertNotIn("wait_ms", scrape)
+        self.assertNotIn("screenshot_width", scrape)
+        self.assertNotIn("screenshot_height", scrape)
 
     def test_trailing_slash_normalized(self):
         with Server(ok_responder({"organic": []})) as srv:
