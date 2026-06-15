@@ -66,7 +66,7 @@ r = client.search(
         screenshot=False,  # capture a full-page screenshot (48h presigned URL)
         top_n=5,           # how many top organic results to scrape (1..20)
         wait_for=None,     # CSS selector to wait for (render_js only)
-        wait_ms=None,      # extra settle time in ms, 0..15000 (render_js only)
+        wait_ms=None,      # extra settle time in ms, 0..5000 (render_js only)
         screenshot_width=None,   # screenshot viewport width in px (default 1920, max 1920)
         screenshot_height=None,  # screenshot viewport height in px (default 1080, max 1920)
     ),
@@ -93,7 +93,7 @@ r = client.scrape(
     render_js=False,          # render with a headless browser first (JS-heavy sites)
     screenshot=False,         # capture a screenshot (1920x1080 by default, 48h presigned URL)
     wait_for=None,            # CSS selector to wait for (render_js only)
-    wait_ms=None,             # extra settle time in ms, 0..15000 (render_js only)
+    wait_ms=None,             # extra settle time in ms, 0..5000 (render_js only)
     screenshot_width=None,    # screenshot width in px (default 1920, max 1920)
     screenshot_height=None,   # screenshot height in px (default 1080, max 1920)
 )
@@ -166,7 +166,7 @@ except SerpCheapError as e:
 ## Retries & timeouts
 
 ```python
-client = SerpCheap("KEY", timeout_ms=15000, max_retries=2)
+client = SerpCheap("KEY", timeout_ms=5000, max_retries=2)
 ```
 
 Transient errors (`rate_limited`, `too_many_concurrent_requests`,
