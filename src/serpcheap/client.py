@@ -12,7 +12,7 @@ from .types import RankResponse, ScrapeOptions, ScrapeResponse, SearchResponse
 from .version import VERSION
 
 _DEFAULT_BASE_URL = "https://api.serp.cheap"
-_DEFAULT_TIMEOUT_MS = 5000
+_DEFAULT_TIMEOUT_MS = 15000
 _DEFAULT_MAX_RETRIES = 2
 
 
