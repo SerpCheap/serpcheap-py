@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/SerpCheap/cheap.serp/compare/sdk-py-v0.2.0...sdk-py-v0.2.1) (2026-06-16)
+
+
+### Bug Fixes
+
+* **sdk-py:** default timeout 15000ms (was 5000, would time out fresh searches before the 15s server deadline) ([45f2bde](https://github.com/SerpCheap/cheap.serp/commit/45f2bdea27590fc5b62dfd1ba40fa798af728781))
+
+
+### Documentation
+
+* **sdks:** add registry/version + license badges to all SDK READMEs ([1531fc6](https://github.com/SerpCheap/cheap.serp/commit/1531fc6185658af0df75a5a4dceb951ed9a44428))
+
 ## [0.2.0](https://github.com/SerpCheap/cheap.serp/compare/sdk-py-v0.1.0...sdk-py-v0.2.0) (2026-06-16)
 
 
