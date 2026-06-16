@@ -1,5 +1,9 @@
 # serpcheap
 
+[![PyPI](https://img.shields.io/pypi/v/serpcheap)](https://pypi.org/project/serpcheap/)
+[![Python versions](https://img.shields.io/pypi/pyversions/serpcheap)](https://pypi.org/project/serpcheap/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
 Official Python client for the [serp.cheap](https://serp.cheap) Google SERP API.
 
 A thin, zero-dependency, synchronous client built on the standard library.
