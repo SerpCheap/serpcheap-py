@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/SerpCheap/cheap.serp/compare/sdk-py-v0.2.1...sdk-py-v0.2.2) (2026-06-16)
+
+
+### Documentation
+
+* **readme:** SEO intros across SDKs + integrations (Google Search API / cheapest Google Search API) ([339358f](https://github.com/SerpCheap/cheap.serp/commit/339358f55e1bf7aeb7ed229dae8ce1bdbb0d2fc9))
+
 ## [0.2.1](https://github.com/SerpCheap/cheap.serp/compare/sdk-py-v0.2.0...sdk-py-v0.2.1) (2026-06-16)
 
 
